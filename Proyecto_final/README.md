@@ -13,7 +13,7 @@ fotopletismografía (PPG), la interfaz de usuario y una medición adicional de t
 
 ---
 
-## 1. Descripción del Problema y Objetivos
+## 2. Descripción del Problema y Objetivos
 
 ### Problemática y alcance
 Se identifico como problematica la dificultad de acceder a equipos sencillos para observar signos
@@ -35,10 +35,20 @@ sonora y vibratoria ante parámetros fuera de límites.
 
 ---
 
-## 2. Arquitectura del Sistema
+## 2. Hardware a implementar
 
-El proyecto aprovecha el enfoque de **codiseño Hardware/Software** del SoC Zynq-7000:
-* **Processing System (PS - ARM Cortex-A9):** Ejecuta la aplicación *bare-metal* desarrollada en **Vitis**, encargada de configurar los sensores, leer la FIFO del MAX30102 a 50 Hz, procesar las ventanas de muestreo (~8 s), consultar el MLX90614, actualizar la OLED, controlar el buzzer y transmitir diagnósticos por UART.
+### Hardware
+* Tarjeta de desarrollo **Digilent Zybo Z7-10** (SoC Zynq-7000 XC7Z010).
+* Sensor óptico de pulso y oximetría **MAX30102**.
+* Sensor infrarrojo de temperatura **MLX90614** (Se emplea una entrada de 3.3 V).
+* Pantalla **OLED I2C** (controlador SSD1306 ).
+* **Buzzer** activo I/O.
+* Cables jumper hembra-macho / protoboard y cable micro-USB para alimentación de la tarjeta.
+  
+## 3. Arquitectura del Sistema
+
+* **Processing System (PS - ARM Cortex-A9):** En este caso ejecuta el programa desarrollado en lenguaje C (main.c) realizado en vitis. En el cual se encuentra todo lo necesario para realizar las lecturas realizadas por los sensores implementados. Implementar los respectivos filtros digitales para obtener los valores encesarios para calcular la frecuencia cardiaca (BPM) y saturación de oxigeno SpO2.
+ Actualizar en tiempo real la pantalla OLED 0.96, etc.
 * **Programmable Logic (PL - FPGA Artix-7):** Implementa los controladores periféricos (**AXI IIC** y salida digital para el buzzer) conectados al procesador mediante el bus estándar **AXI4-Lite**, enrutando las señales hacia los conectores físicos **PMOD** de la tarjeta.
 
 ### Diagrama de Arquitectura General (PS / PL y Periféricos)
@@ -144,21 +154,8 @@ El software se desarrolla en **C (bare-metal / standalone)** sobre **Vitis Unifi
 
 ---
 
-## 5. Requisitos de Hardware y Software
+## 5. Diseño 3D
 
-### Hardware
-* Tarjeta de desarrollo **Digilent Zybo Z7-10** (SoC Zynq-7000 XC7Z010).
-* Sensor óptico de pulso y oximetría **MAX30102**.
-* Sensor infrarrojo de temperatura **MLX90614** (versión 3.3V para conexión directa a PMOD, o módulo 5V con conversor de nivel lógico).
-* Pantalla **OLED I2C** (controlador SSD1306 / SH1106).
-* **Buzzer** piezoeléctrico (activo o pasivo según configuración).
-* Cables jumper hembra-macho / protoboard y cable micro-USB para alimentación, JTAG y UART.
-
-### Software
-* **AMD Vivado Design Suite** (versión `2025.2` o compatible).
-* **AMD Vitis Unified IDE** (versión `2025.2` o compatible).
-* Terminal serial compatible con UART a **115200 bps** (integrada en Vitis, PuTTY, Tera Term o Screen).
-* Drivers JTAG/UART de Digilent instalados.
 
 ---
 
@@ -221,15 +218,9 @@ BPM=74 SPO2x10=982 TEMPx10=365 RMS_R=520 RB=510 C=0 COR=95 J=8/8 V=4 R1=508 R2=5
 | **Temperatura (°C)** | `[ej. 36.6 °C]` | `[ej. 36.5 °C]` | `[ej. 0.1 °C]` |
 
 ### Evidencias Visuales
-* **Montaje físico en Zybo Z7-10:** `![Montaje físico](docs/wiring/montaje_zybo.jpg)`
-* **Pantalla OLED en operación:** `![Pantalla OLED](docs/results/oled_funcionando.jpg)`
-* **Captura de consola UART:** `![Consola UART](docs/results/uart_log.png)`
-* **Video demostrativo:** `[Agregar enlace a YouTube/Drive si aplica]`
+* **Montaje físico en Zybo Z7-10:** 
+* **Pantalla OLED en operación:** 
+* **Captura de consola UART:** 
+* **Video demostrativo:** 
 
 ---
-
-## 8. Integrantes del Grupo
-
-* **[Nombre Integrante 1]** — Diseño en Vivado / Constraints `.xdc`
-* **[Nombre Integrante 2]** — Drivers I2C y adquisición de sensores (Vitis)
-* **[Nombre Integrante 3]** — Procesamiento de señal, OLED, pruebas y documentación
