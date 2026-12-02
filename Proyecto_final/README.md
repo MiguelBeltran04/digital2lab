@@ -55,10 +55,12 @@ sonora y vibratoria ante parámetros fuera de límites.
 
 ```mermaid
 flowchart LR
+    PC["Terminal Serial PC\n(Telemetría / Debug)"] <-->|USB-UART| UART
+
     subgraph ZYNQ["SoC Zynq-7000 (Zybo Z7-10)"]
         subgraph PS["Processing System (PS - ARM Cortex-A9)"]
-            CPU["Aplicación Bare-Metal (Vitis)\n• Adquisición 50 Hz\n• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
             UART["UART1\n115200 bps"]
+            CPU["Aplicación Bare-Metal (Vitis)\n• Adquisición 50 Hz\n• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
         end
 
         subgraph PL["Programmable Logic (PL - Vivado Block Design)"]
@@ -80,7 +82,6 @@ flowchart LR
     IIC1 <-->|I2C| OLED["Pantalla OLED\n(Visualización Local)"]
     IIC2 <-->|SMBus 100 kHz - 0x5A| S2["Sensor MLX90614\n(Temp. Infrarroja)"]
     GPIO -->|Pin T14| BUZ["Buzzer\n(Alerta Sonora)"]
-    UART -->|USB-UART| PC["Terminal Serial PC\n(Telemetría / Debug)"]
 ```
 
 ### Flujo de Procesamiento de Datos
