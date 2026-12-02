@@ -49,39 +49,66 @@ sonora y vibratoria ante parámetros fuera de límites.
 
 * **Processing System (PS - ARM Cortex-A9):** En este caso ejecuta el programa desarrollado en lenguaje C (main.c) realizado en vitis. En el cual se encuentra todo lo necesario para realizar las lecturas realizadas por los sensores implementados. Implementar los respectivos filtros digitales para obtener los valores encesarios para calcular la frecuencia cardiaca (BPM) y saturación de oxigeno SpO2.
  Actualizar en tiempo real la pantalla OLED 0.96, etc.
-* **Programmable Logic (PL - FPGA Artix-7):** Implementa los controladores periféricos (**AXI IIC** y salida digital para el buzzer) conectados al procesador mediante el bus estándar **AXI4-Lite**, enrutando las señales hacia los conectores físicos **PMOD** de la tarjeta.
+* **Programmable Logic (PL - FPGA Artix-7):** Se implementan los controladores dedicados a cada uno de los periféricos (Los **AXI IIC** para el sensor  de saturación de oxigeno, de temperatura y la pantalla OLED 0.96 y **AXI GPIO** para el buzzer activo, los cuales van conectados al bus estandar de la placa de desarrollo). Al final lo que se termina haciendo es enrutar todas las señales hacia los pines físicos de los conectores PMOD.
+
+
 
 ### Diagrama de Arquitectura General (PS / PL y Periféricos)
 
 ```mermaid
 flowchart LR
-    S1["Sensor MAX30102<br/>(PPG: IR / RED)"] <-->|I2C| IIC0
-    OLED["Pantalla OLED<br/>(Visualización Local)"] <-->|I2C| IIC1
-    S2["Sensor MLX90614<br/>(Temp. Infrarroja)"] <-->|SMBus 100 kHz - 0x5A| IIC2
-    BUZ["Buzzer<br/>(Alerta Sonora)"]
 
-    subgraph ZYNQ["SoC Zynq-7000 (Zybo Z7-10)"]
-        subgraph PL["Programmable Logic (PL - Vivado Block Design)"]
-            IIC0["AXI IIC 0<br/>(MAX30102)"]
-            IIC1["AXI IIC 1<br/>(Pantalla OLED)"]
-            IIC2["AXI IIC 2<br/>(MLX90614 - 100 kHz)"]
-            GPIO["AXI GPIO / PWM<br/>(Control Buzzer)"]
-            AXI["AXI Interconnect / SmartConnect"]
-        end
+subgraph ZYNQ["SoC Zynq-7000 (Zybo Z7-10)"]
 
-        subgraph PS["Processing System (PS - ARM Cortex-A9)"]
-            CPU["Aplicación Bare-Metal (Vitis)<br/>• Adquisición 50 Hz<br/>• Cálculo BPM / SpO2<br/>• Lectura Temp & Control OLED"]
-            UART["UART1<br/>115200 bps"]
-        end
-    end
+subgraph PS["Processing System (PS - ARM Cortex-A9)"]
 
-    GPIO -->|Pin T14| BUZ
-    IIC0 <--> AXI
-    IIC1 <--> AXI
-    IIC2 <--> AXI
-    GPIO <--> AXI
-    AXI <-->|M_AXI_GP0| CPU
-    UART -->|USB-UART| PC["Terminal Serial PC<br/>(Telemetría / Debug)"]
+CPU["Aplicación Bare-Metal (Vitis)\n• Adquisición 50 Hz\n• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
+
+UART["UART1\n115200 bps"]
+
+end
+
+
+
+subgraph PL["Programmable Logic (PL - Vivado Block Design)"]
+
+AXI["AXI Interconnect / SmartConnect"]
+
+IIC0["AXI IIC 0\n(MAX30102)"]
+
+IIC1["AXI IIC 1\n(Pantalla OLED)"]
+
+IIC2["AXI IIC 2\n(MLX90614 - 100 kHz)"]
+
+GPIO["AXI GPIO / PWM\n(Control Buzzer)"]
+
+end
+
+end
+
+
+
+CPU <-->|M_AXI_GP0| AXI
+
+AXI <--> IIC0
+
+AXI <--> IIC1
+
+AXI <--> IIC2
+
+AXI <--> GPIO
+
+
+
+IIC0 <-->|I2C| S1["Sensor MAX30102\n(PPG: IR / RED)"]
+
+IIC1 <-->|I2C| OLED["Pantalla OLED\n(Visualización Local)"]
+
+IIC2 <-->|SMBus 100 kHz - 0x5A| S2["Sensor MLX90614\n(Temp. Infrarroja)"]
+
+GPIO -->|Pin T14| BUZ["Buzzer\n(Alerta Sonora)"]
+
+UART -->|USB-UART| PC["Terminal Serial PC\n(Telemetría / Debug)"]
 ```
 
 ### Flujo de Procesamiento de Datos
@@ -160,37 +187,7 @@ El software se desarrolla en **C (bare-metal / standalone)** sobre **Vitis Unifi
 
 ---
 
-## 6. Instrucciones de Compilación, Síntesis y Ejecución
-
-### Parte A: Generación de Hardware en Vivado
-1. Clonar el repositorio:
-   ```bash
-   git clone <URL_DEL_REPOSITORIO>
-   cd monitor-signos-vitales-zybo
-   ```
-2. Abrir **Vivado** y reconstruir el proyecto usando el script en `hardware/vivado/scripts/` (o abrir el proyecto `.xpr` si se incluye).
-3. Verificar que `hardware/constraints/zybo_z7_10.xdc` esté agregado como archivo de restricciones activo y que `axi_iic_2` esté configurado a **100 kHz**.
-4. Ejecutar en orden:
-   * **Run Synthesis**
-   * **Run Implementation**
-   * **Generate Bitstream**
-5. Exportar el hardware: `File -> Export -> Export Hardware`, seleccionando **Include bitstream**, y guardar el archivo `.xsa` en `hardware/vivado/xsa/`.
-
-### Parte B: Compilación y Ejecución en Vitis Unified IDE
-1. Abrir **Vitis Unified IDE** y seleccionar un workspace limpio.
-2. **Crear Platform Component:**
-   * `File -> New Component -> Platform`.
-   * Seleccionar el archivo `.xsa` exportado en el paso anterior.
-   * Seleccionar el dominio `standalone_ps7_cortexa9_0` y compilar (**Build**).
-3. **Crear Application Component:**
-   * `File -> New Component -> Application`.
-   * Asociar la plataforma recién creada.
-   * Copiar los archivos fuente desde `software/vitis_app/src/` dentro de la carpeta `src/` de la aplicación y compilar (**Build**).
-4. **Conectar y Ejecutar en la Zybo Z7-10:**
-   * Conectar los sensores en los PMOD correspondientes y verificar el voltaje de alimentación (3.3 V).
-   * Conectar el cable USB al puerto **PROG/UART** y encender la tarjeta (jumper `JP5` en modo **JTAG**).
-   * Abrir el monitor serial a **115200 bps** en el puerto COM asignado.
-   * En Vitis, ejecutar **Run** sobre el Application Component (esto programa el bitstream en la PL y carga el ejecutable `.elf` en el ARM).
+## 6. .........
 
 ---
 
