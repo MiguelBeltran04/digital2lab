@@ -55,33 +55,32 @@ sonora y vibratoria ante parámetros fuera de límites.
 
 ```mermaid
 flowchart LR
-    PC["Terminal Serial PC\n(Telemetría / Debug)"] <-->|USB-UART| UART
+    S1["Sensor MAX30102\n(PPG: IR / RED)"] <-->|I2C| IIC0
+    OLED["Pantalla OLED\n(Visualización Local)"] <-->|I2C| IIC1
+    S2["Sensor MLX90614\n(Temp. Infrarroja)"] <-->|SMBus 100 kHz - 0x5A| IIC2
+    BUZ["Buzzer\n(Alerta Sonora)"] <--|Pin T14| GPIO
 
     subgraph ZYNQ["SoC Zynq-7000 (Zybo Z7-10)"]
-        subgraph PS["Processing System (PS - ARM Cortex-A9)"]
-            UART["UART1\n115200 bps"]
-            CPU["Aplicación Bare-Metal (Vitis)\n• Adquisición 50 Hz\n• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
-        end
-
         subgraph PL["Programmable Logic (PL - Vivado Block Design)"]
-            AXI["AXI Interconnect / SmartConnect"]
             IIC0["AXI IIC 0\n(MAX30102)"]
             IIC1["AXI IIC 1\n(Pantalla OLED)"]
             IIC2["AXI IIC 2\n(MLX90614 - 100 kHz)"]
             GPIO["AXI GPIO / PWM\n(Control Buzzer)"]
+            AXI["AXI Interconnect / SmartConnect"]
+        end
+
+        subgraph PS["Processing System (PS - ARM Cortex-A9)"]
+            CPU["Aplicación Bare-Metal (Vitis)\n• Adquisición 50 Hz\n• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
+            UART["UART1\n115200 bps"]
         end
     end
 
-    CPU <-->|M_AXI_GP0| AXI
-    AXI <--> IIC0
-    AXI <--> IIC1
-    AXI <--> IIC2
-    AXI <--> GPIO
-
-    IIC0 <-->|I2C| S1["Sensor MAX30102\n(PPG: IR / RED)"]
-    IIC1 <-->|I2C| OLED["Pantalla OLED\n(Visualización Local)"]
-    IIC2 <-->|SMBus 100 kHz - 0x5A| S2["Sensor MLX90614\n(Temp. Infrarroja)"]
-    GPIO -->|Pin T14| BUZ["Buzzer\n(Alerta Sonora)"]
+    IIC0 <--> AXI
+    IIC1 <--> AXI
+    IIC2 <--> AXI
+    GPIO <--> AXI
+    AXI <-->|M_AXI_GP0| CPU
+    UART -->|USB-UART| PC["Terminal Serial PC\n(Telemetría / Debug)"]
 ```
 
 ### Flujo de Procesamiento de Datos
