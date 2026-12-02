@@ -135,17 +135,15 @@ El diseño de hardware se construyo mediante el **IP Integrator (Block Design)**
    * **S_AXI** se encarga de recibir las ordenes de lectura y escritura enviadas desde el código C en vitis.
    *  Se instancian controladores **AXI IIC** y estos son independientes para evitar colisiones de bus y desajustes de frecuencia entre periféricos .
    * **Configuración crítica del MLX90614 (`axi_iic_2`):** El sensor opera bajo el estándar **SMBus**, cuya frecuencia máxima es **100 kHz**. Por lo tanto el parámetro *IIC En el caso de la frecuencia de `axi_iic_2`, esta se fija estrictamente en `100 kHz`.
-   * 
-4. **Interfaz del Buzzer:**
+3. **Controlador del Buzzer:**
    * Implementada mediante un bloque **AXI GPIO** (o módulo generador de tono) mapeado en memoria para activación controlada desde el PS.
-5. **Interconexión y Mapa de Direcciones:**
+   * El controlador **GPIO** es de entrada/salida y de proposito general. Logra convertir las escrituras en memoria del procesador ARM en niveles logicos digitales (0V y 3.3V) hacia el exterior. Y en este caso en particular el ancho de banda solamente es de 1 bit de salida
+4. **Interconexión y Mapa de Direcciones:**
    * El bloque **AXI Interconnect** conecta `M_AXI_GP0` con todos los periféricos esclavos en la PL.
    * En el **Address Editor**, cada IP recibe una dirección base única (exportada luego a `xparameters.h`).
-6. **Restricciones Físicas (`hardware/constraints/zybo_z7_10.xdc`):**
+5. **Restricciones Físicas (`hardware/constraints/zybo_z7_10.xdc`):**
    * Enruta los puertos externos (`IIC_scl_io`, `IIC_sda_io` y salida del buzzer) a los pines físicos PMOD con estándar eléctrico `LVCMOS33`.
-   * Incluye resistencias internas `PULLUP true` en las líneas I2C/SMBus cuando el módulo no integra pull-ups externos adecuados.
-7. **Exportación hacia Vitis (`.xsa`):**
-   * Tras completar *Synthesis*, *Implementation* y *Generate Bitstream*, Vivado exporta el archivo **XSA** (*Xilinx Support Archive*) incluyendo el bitstream. Este archivo encapsula la descripción del hardware, el mapa de direcciones y el archivo binario de configuración de la FPGA.
+
 
 *(Colocar aquí la captura del Block Design: `![Block Design Vivado](docs/architecture/vivado_block_design.png)`)*
 
