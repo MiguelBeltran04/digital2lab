@@ -62,9 +62,7 @@ subgraph ZYNQ["SoC Zynq-7000 (Zybo Z7-10)"]
 
 subgraph PS["Processing System (PS - ARM Cortex-A9)"]
 
-CPU["Aplicación Bare-Metal (Vitis)\n• Adquisición 50 Hz\n• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
-
-UART["UART1\n115200 bps"]
+CPU["Aplicación (Vitis)\n• Dentro de main.c• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
 
 end
 
@@ -74,13 +72,13 @@ subgraph PL["Programmable Logic (PL - Vivado Block Design)"]
 
 AXI["AXI Interconnect / SmartConnect"]
 
-IIC0["AXI IIC 0\n(MAX30102)"]
+IIC_0["AXI IIC 0\n(MAX30102)"]
 
-IIC1["AXI IIC 1\n(Pantalla OLED)"]
+IIC_1["AXI IIC 1\n(Pantalla OLED)"]
 
-IIC2["AXI IIC 2\n(MLX90614 - 100 kHz)"]
+IIC_2["AXI IIC 2\n(MLX90614 - 100 kHz)"]
 
-GPIO["AXI GPIO / PWM\n(Control Buzzer)"]
+GPIO["AXI GPIO / PWM\n(Control Buzzer activo)"]
 
 end
 
@@ -90,44 +88,26 @@ end
 
 CPU <-->|M_AXI_GP0| AXI
 
-AXI <--> IIC0
+AXI <--> IIC_0
 
-AXI <--> IIC1
+AXI <--> IIC_1
 
-AXI <--> IIC2
+AXI <--> IIC_2
 
 AXI <--> GPIO
 
 
 
-IIC0 <-->|I2C| S1["Sensor MAX30102\n(PPG: IR / RED)"]
+IIC_0 <-->|I2C| S1["Sensor MAX30102\n(PPG: IR / RED)"]
 
-IIC1 <-->|I2C| OLED["Pantalla OLED\n(Visualización Local)"]
+IIC_1 <-->|I2C| OLED["Pantalla OLED\n(Visualización Local)"]
 
-IIC2 <-->|SMBus 100 kHz - 0x5A| S2["Sensor MLX90614\n(Temp. Infrarroja)"]
+IIC_2 <-->|SMBus 100 kHz - 0x5A| S2["Sensor MLX90614\n(Temp. Infrarroja)"]
 
 GPIO -->|Pin T14| BUZ["Buzzer\n(Alerta Sonora)"]
 
-UART -->|USB-UART| PC["Terminal Serial PC\n(Telemetría / Debug)"]
 ```
 
-### Flujo de Procesamiento de Datos
-
-```mermaid
-flowchart TD
-    A["Inicio del Sistema\nInicialización AXI IIC, OLED y Buzzer"] --> B["Lectura continua FIFO MAX30102\n(Frecuencia de muestreo: 50 Hz)"]
-    B --> C{"¿Señal IR válida?\n(Dedo presente y estable)"}
-    C -- No --> D["Mostrar estado en OLED\nEnviar diagnóstico UART"]
-    C -- Sí --> E["Cálculo en ventana (~8 s)\nExtracción de picos, IBI, RMS y AC"]
-    E --> F["Estimación de BPM y SpO2"]
-    F --> G["Lectura de temperatura\nMLX90614 (AXI IIC 2 - 0x5A)"]
-    G --> H{"¿Sensor MLX90614 responde?"}
-    H -- Sí --> I["Actualizar OLED con BPM, SpO2 y Temp"]
-    H -- No --> J["OLED: 'Sin sensor' / UART: TEMPx10=-9999"]
-    I --> K["Evaluar alertas en Buzzer\ny reportar trama completa por UART"]
-    J --> K
-    K --> B
-```
 
 ### Mapa de Periféricos e Interfaces Físicas
 
