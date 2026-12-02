@@ -62,7 +62,7 @@ subgraph ZYNQ["SoC Zynq-7000 (Zybo Z7-10)"]
 
 subgraph PS["Processing System (PS - ARM Cortex-A9)"]
 
-CPU["Aplicación (Vitis)\n• Dentro de main.c• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
+CPU["Aplicación (Vitis)\n• Cálculo BPM / SpO2\n• Lectura Temp & Control OLED"]
 
 end
 
@@ -78,7 +78,7 @@ IIC_1["AXI IIC 1\n(Pantalla OLED)"]
 
 IIC_2["AXI IIC 2\n(MLX90614 - 100 kHz)"]
 
-GPIO["AXI GPIO / PWM\n(Control Buzzer activo)"]
+GPIO["AXI GPIO \n(Control Buzzer activo)"]
 
 end
 
