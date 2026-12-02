@@ -123,23 +123,28 @@ GPIO -->|I/O| BUZ["Buzzer\n(Alerta Sonora)"]
 
 ## 3. Implementación en Hardware (Vivado)
 
-El diseño de hardware se construye mediante **IP Integrator (Block Design)** en Vivado, definiendo la infraestructura física sobre la que correrá el software:
+El diseño de hardware se construyo mediante el **IP Integrator (Block Design)** en Vivado, definiendo la infraestructura física sobre la que correrá el software:
 
 1. **ZYNQ7 Processing System (`processing_system7_0`):**
-   * Se configura con el *board preset* oficial de la **Zybo Z7-10** (relojes del sistema, DDR3, UART1 habilitada y puerto maestro `M_AXI_GP0`).
-   * Provee el reloj de referencia (`FCLK_CLK0`, típicamente 50 MHz o 100 MHz) y la señal de reset hacia toda la lógica programable (PL).
+   * Se configura con el *board preset* oficial de la **Zybo Z7-10** (Basicamente, configura tdos los parametros itnernos del procesador, como lo son los relojes del sistema, la memoria DDR3, el puerto maestro `M_AXI_GP0`, etc.).
+   * Provee el reloj de referencia (`FCLK_CLK0`, generalmente de una frecuencia alta) y la señal de reset hacia toda la lógica programable (PL).
+   * Dentro del bloque se encuentran el procesador, el cual ejecuta de forma secuencial el firmware compilado en vitis.
 2. **Controladores de Comunicación (`AXI IIC`):**
-   * Se instancian controladores **AXI IIC** independientes para evitar colisiones de bus y desajustes de frecuencia entre periféricos.
-   * **Configuración crítica del MLX90614 (`axi_iic_2`):** El sensor opera bajo el estándar **SMBus**, cuya frecuencia máxima es **100 kHz**. El parámetro *IIC Frequency* de `axi_iic_2` se fija estrictamente en `100 kHz`.
-3. **Interfaz del Buzzer:**
+   * Estos son controladores de Hardware sintetizados dentro de la logica programable de la FPGA, los cuales actuan practicamente como puetes entre el bus interno del procesador y el protocolo fisico I2C (El cual maneja dos lineas bidireccionales **SCL y SDA**).
+   * Por un lado se tienen las entradas para el reloj y el reset, las cuales sincronizan los registros internos del controlador y sirve como base de tiempo para dividir la frecuencia y generar el reloj SCL hacia los dispositivos externos y por otro el reset emite una señal de reinicio sincrono para limpiar registros en el momento en el que el procesador se reinicia.
+   * **S_AXI** se encarga de recibir las ordenes de lectura y escritura enviadas desde el código C en vitis.
+   *  Se instancian controladores **AXI IIC** y estos son independientes para evitar colisiones de bus y desajustes de frecuencia entre periféricos .
+   * **Configuración crítica del MLX90614 (`axi_iic_2`):** El sensor opera bajo el estándar **SMBus**, cuya frecuencia máxima es **100 kHz**. Por lo tanto el parámetro *IIC En el caso de la frecuencia de `axi_iic_2`, esta se fija estrictamente en `100 kHz`.
+   * 
+4. **Interfaz del Buzzer:**
    * Implementada mediante un bloque **AXI GPIO** (o módulo generador de tono) mapeado en memoria para activación controlada desde el PS.
-4. **Interconexión y Mapa de Direcciones:**
+5. **Interconexión y Mapa de Direcciones:**
    * El bloque **AXI Interconnect** conecta `M_AXI_GP0` con todos los periféricos esclavos en la PL.
    * En el **Address Editor**, cada IP recibe una dirección base única (exportada luego a `xparameters.h`).
-5. **Restricciones Físicas (`hardware/constraints/zybo_z7_10.xdc`):**
+6. **Restricciones Físicas (`hardware/constraints/zybo_z7_10.xdc`):**
    * Enruta los puertos externos (`IIC_scl_io`, `IIC_sda_io` y salida del buzzer) a los pines físicos PMOD con estándar eléctrico `LVCMOS33`.
    * Incluye resistencias internas `PULLUP true` en las líneas I2C/SMBus cuando el módulo no integra pull-ups externos adecuados.
-6. **Exportación hacia Vitis (`.xsa`):**
+7. **Exportación hacia Vitis (`.xsa`):**
    * Tras completar *Synthesis*, *Implementation* y *Generate Bitstream*, Vivado exporta el archivo **XSA** (*Xilinx Support Archive*) incluyendo el bitstream. Este archivo encapsula la descripción del hardware, el mapa de direcciones y el archivo binario de configuración de la FPGA.
 
 *(Colocar aquí la captura del Block Design: `![Block Design Vivado](docs/architecture/vivado_block_design.png)`)*
