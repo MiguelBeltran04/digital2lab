@@ -133,11 +133,11 @@ flowchart TD
 
 | Periférico | Protocolo | IP en Vivado | Dirección I2C | Conector / Pines Zybo Z7-10 |
 | :--- | :--- | :--- | :--- | :--- |
-| **MAX30102** | I2C | `axi_iic_0` *(verificar nombre)* | `0x57` | PMOD `[JE/JC - confirmar pines]` |
-| **Pantalla OLED** | I2C | `axi_iic_1` *(verificar nombre)* | `0x3C` | PMOD `[JE/JC - confirmar pines]` |
-| **MLX90614** | SMBus / I2C (100 kHz) | `axi_iic_2` | `0x5A` | **PMOD JD**: `U14` (SCL), `U15` (SDA) |
-| **Buzzer** | Digital / GPIO | `axi_gpio_0` *(o PWM)* | N/A | **PMOD JD**: `T14` (Pin 1) |
-| **Consola Serial** | UART (115200 8N1) | `processing_system7` (UART1) | N/A | USB-UART integrado (PROG/UART) |
+| **MAX30102** | I2C | `axi_iic_0` | `0x57` | **PMOD JC**: `V15` (SCL), `W15` (SDA) |
+| **Pantalla OLED SSD1306** | I2C | `axi_iic_1` | `0x3C` | **PMOD JC**: `W14` (SCL), `Y14` (SDA) |
+| **MLX90614** | I2C (100 kHz) | `axi_iic_2` | `0x5A` | **PMOD JD**: `U14` (SCL), `U15` (SDA) |
+| **Buzzer** |  GPIO | `axi_gpio_0` *(o PWM)* | N/A | **PMOD JD**: `T14` (Pin 1) |
+
 
 ---
 
