@@ -98,13 +98,13 @@ AXI <--> GPIO
 
 
 
-IIC_0 <-->|I2C| S1["Sensor MAX30102\n(PPG: IR / RED)"]
+IIC_0 <-->|I2C| S1["Sensor MAX30102\n( Adquisición fotopletismográfica: IR / RED)"]
 
 IIC_1 <-->|I2C| OLED["Pantalla OLED\n(Visualización Local)"]
 
-IIC_2 <-->|SMBus 100 kHz - 0x5A| S2["Sensor MLX90614\n(Temp. Infrarroja)"]
+IIC_2 <-->|I2C 100 kHz | S2["Sensor MLX90614\n(Adquisición temperatura: sensor Infrarrojo)"]
 
-GPIO -->|Pin T14| BUZ["Buzzer\n(Alerta Sonora)"]
+GPIO -->|I/O| BUZ["Buzzer\n(Alerta Sonora)"]
 
 ```
 
