@@ -332,7 +332,7 @@ El sensor MLX90614 funciona y permite detectar valores extremos, pero sus lectur
 
 Las pruebas mostraron que la calidad de las mediciones depende de que la persona permanezca **quieta durante 2 o 3 ventanas**, sin hablar, reír ni mover la mano. Cuando hay movimiento, el sistema entrega valores erráticos o, en el peor de los casos, no logra calcular las mediciones y muestra el mensaje de señal inestable.
 
-### Evidencia de funcionamiento
+### Evidencia de funcionamiento y resultado final
 
 * **Video 1 — demostración del prototipo:** *(https://drive.google.com/file/d/1-GbGawba4lGBLvWxQZaPWnO3na-DR83q/view)*
 * **Video 2 — comparación con reloj inteligente:** *(https://drive.google.com/file/d/17dqKQWxWAeLv5A_SllcWBMZfDhAko8ZN/view)*
