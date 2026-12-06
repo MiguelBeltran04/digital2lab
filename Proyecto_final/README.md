@@ -148,7 +148,7 @@ Toda la lógica del programa está centralizada en `main.c` y organizada en los 
 
 ### Inicialización
 
-Al encender la tarjeta, el sistema activa el buzzer de forma continua, inicializa la pantalla OLED, envía un mensaje de arranque por UART y verifica la comunicación con el MAX30102 leyendo su registro de identificación (`0x15`). Si el sensor no contesta, muestra un aviso en pantalla y reintenta cada segundo hasta detectarlo.
+Al encender la tarjeta, el sistema activa el buzzer de forma continua, inicializa la pantalla OLED, envía un mensaje de arranque por UART y verifica la comunicación con el MAX30102 y verifica la comunicación con el MAX30102 comprobando que su registro de identificación devuelva 0x15.
 
 ### Ciclo de medición
 
@@ -160,14 +160,14 @@ Una vez listo el hardware, el programa entra en un bucle infinito con estos paso
 4. **Verificar presencia del dedo:** si el promedio infrarrojo cae por debajo de 15 000 o supera 245 000, asume que no hay dedo puesto, lo avisa en pantalla y reinicia el ciclo.
 5. **Leer temperatura:** consulta el valor actual del sensor MLX90614.
 6. **Calcular BPM:** si la señal tiene mucho ruido o artefactos y no da un resultado confiable, muestra el aviso de señal inestable y vuelve al paso 1.
-7. **Calcular SpO2 y mostrar resultados:** estima la saturación, refresca la pantalla OLED, dispara la secuencia del buzzer y envía la trama de datos por UART.
+7. **Calcular SpO2 y mostrar resultados:** dispara la secuencia del buzzer, estima la saturación, refresca la pantalla OLED y envía la trama de datos por UART.
 
 ### Cálculo de la frecuencia cardíaca
 
 1. Se ignoran las primeras 30 muestras (0.6 s) mientras se estabiliza la respuesta transitoria de los filtros.
 2. Se verifica que la amplitud de la señal sea suficiente para analizarla.
 3. Se define un umbral dinámico ajustado a la amplitud de la señal del usuario.
-4. Se detectan los picos que cruzan ese umbral evaluando tanto la señal normal como la invertida, ya que el desfase del filtro puede hacer que el latido se vea como máximo o como mínimo.
+4. Se detectan los picos que cruzan ese umbral evaluando tanto la señal normal como la invertida, y se conserva la polaridad que da resultados más consistentes.
 5. Se miden los intervalos entre picos consecutivos y se conservan solo los que caen dentro del rango fisiológico de 40 a 167 BPM.
 6. Se filtran los intervalos atípicos que se desvíen más de un 20 % respecto a la mediana.
 7. Se obtiene el pulso con `BPM = 60 * 50 / intervalo_promedio` y se suaviza frente a la lectura anterior ponderando 55 % el dato nuevo y 45 % el previo.
