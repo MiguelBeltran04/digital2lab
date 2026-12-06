@@ -326,7 +326,7 @@ El medidor de frecuencia cardíaca y de saturación de oxígeno funcionó correc
 
 ### Temperatura
 
-El sensor MLX90614 funciona y permite detectar valores extremos, pero sus lecturas no son precisas. Al igual que con el sensor de pulso, es necesario permanecer quieto y tranquilo para obtener valores coherentes.
+El sensor MLX90614 funciona y permite detectar valores extremos, pero sus lecturas no son extremadamente precisas. Al igual que con el sensor de pulso, es necesario permanecer quieto y tranquilo para obtener valores coherentes.
 
 ### Condiciones de medición
 
@@ -347,4 +347,4 @@ Las pruebas mostraron que la calidad de las mediciones depende de que la persona
 * La división del trabajo entre el PS y la PL del Zynq resultó adecuada: la lógica programable se encarga de las interfaces físicas (I2C y GPIO) y el procesador ARM concentra el procesamiento de la señal, que es más sencillo de desarrollar y ajustar en C.
 * La señal PPG es muy sensible al movimiento. Los filtros de calidad implementados (umbral adaptativo, descarte de intervalos atípicos, correlación entre canales y coherencia de R dentro de la ventana) fueron necesarios para evitar resultados incorrectos, aunque exigen que el usuario permanezca quieto y hacen que se descarten las ventanas con ruido.
 * Las ventanas de 8 segundos permiten cálculos más robustos, pero hacen que el sistema necesite entre 16 y 24 segundos para estabilizar el resultado.
-* El MLX90614 es útil como indicador de temperatura superficial y para detectar valores extremos.
+* El MLX90614 es útil como indicador de temperatura superficial y para detectar valores extremos, pero las lecturas no miden valores con extrema presicionprecisos.
