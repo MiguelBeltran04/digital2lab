@@ -15,7 +15,7 @@ PROMECO es un prototipo académico para monitorear signos vitales desarrollado s
 
 Los valores calculados se muestran en una pantalla OLED de 128x64 píxeles, se envían por consola serial (UART) y se acompañan de alertas sonoras con un buzzer. El equipo actualiza los resultados aproximadamente cada 8 segundos.
 
-**Nota sobre el alcance:** este prototipo tiene fines exclusivamente académicos y sus mediciones no están validadas clínicamente. El valor de SpO2 es referencial, ya que se calcula a partir de una ecuación empírica general sin calibración médica, y la temperatura registrada corresponde únicamente a la superficie de la piel, no a la temperatura corporal interna.
+**Nota sobre el alcance:** este prototipo tiene fines exclusivamente académicos y sus mediciones no están validadas clínicamente. El valor de SpO2 es referencial, ya que se calcula a partir de una ecuación empírica general, y la temperatura registrada corresponde únicamente a la superficie de la piel, no a la temperatura corporal interna.
 
 ## 3. Descripción del problema y objetivos
 
@@ -121,7 +121,11 @@ El hardware se armó utilizando el **IP Integrator (Block Design)** en **Vivado 
 4. **Interconexión y reset (`axi_interconnect_0`, `proc_sys_reset_0`):** conectan el puerto `M_AXI_GP0` con los cuatro bloques periféricos y sincronizan el reset con el reloj de 50 MHz. En el **Address Editor** se asignaron las direcciones base que luego Vitis importa en `xparameters.h`.
 5. **Restricciones físicas (`Archivos/constraints.xdc`):** mapean las señales externas (`IIC_0`, `iic_oled`, `iic_temp` y `buzzer_out`) a los pines físicos de los puertos PMOD bajo el estándar `LVCMOS33` (3.3 V).
 
-<!-- Captura del Block Design: ![Block Design](docs/block_design.png) -->
+### Diagrama de bloques en Vivado
+
+*(Espacio reservado para la captura del Block Design de Vivado.)*
+
+<!-- ![Block Design en Vivado](docs/block_design.png) -->
 
 ## 7. Implementación en software (Vitis Unified IDE)
 
@@ -148,7 +152,7 @@ Toda la lógica del programa está centralizada en `main.c` y organizada en los 
 
 ### Inicialización
 
-Al encender la tarjeta, el sistema activa el buzzer de forma continua, inicializa la pantalla OLED, envía un mensaje de arranque por UART y verifica la comunicación con el MAX30102 y verifica la comunicación con el MAX30102 comprobando que su registro de identificación devuelva 0x15.
+Al encender la tarjeta, el sistema activa el buzzer de forma continua, inicializa la pantalla OLED, envía un mensaje de arranque por UART y verifica la comunicación con el MAX30102 comprobando que su registro de identificación devuelva `0x15`. Si el sensor no contesta, muestra un aviso en pantalla y reintenta cada segundo hasta detectarlo.
 
 ### Ciclo de medición
 
@@ -161,6 +165,37 @@ Una vez listo el hardware, el programa entra en un bucle infinito con estos paso
 5. **Leer temperatura:** consulta el valor actual del sensor MLX90614.
 6. **Calcular BPM:** si la señal tiene mucho ruido o artefactos y no da un resultado confiable, muestra el aviso de señal inestable y vuelve al paso 1.
 7. **Calcular SpO2 y mostrar resultados:** dispara la secuencia del buzzer, estima la saturación, refresca la pantalla OLED y envía la trama de datos por UART.
+
+### Diagrama de flujo del programa
+
+```mermaid
+flowchart TD
+    A(["Inicio"]) --> B["Activar buzzer continuo<br/>Inicializar pantalla OLED<br/>Enviar mensaje de inicio por UART"]
+    B --> C{"¿El MAX30102 responde<br/>con su ID 0x15?"}
+    C -- No --> C1["Mostrar ERROR I2C / ID<br/>Esperar 1 s"]
+    C1 --> C
+    C -- Sí --> D["Configurar MAX30102<br/>Mostrar COLOQUE EL DEDO"]
+    D --> E["Preparar el sensor<br/>Vaciar y verificar la FIFO"]
+    E --> E1{"¿Preparación<br/>correcta?"}
+    E1 -- No --> X1["Mostrar ERROR LECTURA E17/E18<br/>Esperar 3 s y reiniciar el sensor"]
+    X1 --> E
+    E1 -- Sí --> F["Adquirir 400 muestras<br/>roja e infrarroja (8 s a 50 Hz)"]
+    F --> F1{"¿Lectura<br/>correcta?"}
+    F1 -- No --> X2["Mostrar ERROR LECTURA E11-E16<br/>Esperar 2.5 s y reiniciar el sensor"]
+    X2 --> E
+    F1 -- Sí --> G["Apagar el sensor<br/>Filtrar las señales<br/>Calcular nivel DC"]
+    G --> H{"¿Hay dedo?<br/>IR entre 15 000 y 245 000"}
+    H -- No --> H1["Mostrar COLOQUE EL DEDO<br/>Buzzer continuo"]
+    H1 --> E
+    H -- Sí --> I["Apagar el buzzer continuo<br/>Leer temperatura (MLX90614)"]
+    I --> J{"¿BPM válido?"}
+    J -- No --> J1["Mostrar SENAL INESTABLE<br/>o REVISE EL DEDO"]
+    J1 --> E
+    J -- Sí --> K["Suavizar BPM<br/>Iniciar patrón de pitidos"]
+    K --> L["Calcular SpO2<br/>(o retener el último valor válido)"]
+    L --> M["Actualizar panel OLED<br/>Enviar línea de resultados por UART"]
+    M --> E
+```
 
 ### Cálculo de la frecuencia cardíaca
 
@@ -193,6 +228,41 @@ Antes de dar por válido el dato, el código exige que exista buena correlación
 ### Tiempos de respuesta
 
 El sistema trabaja por bloques independientes de **8 segundos**: configura el sensor, toma las 400 muestras, lo apaga, procesa los datos y actualiza la pantalla. Como no se solapan muestras entre ventanas, aparece una medición nueva cada 8 segundos aproximadamente; al poner el dedo por primera vez, el primer dato válido puede tardar hasta unos 16 segundos si coincide con una ventana ya iniciada.
+
+### Diagrama de flujo del comportamiento
+
+El siguiente diagrama resume lo que observa el usuario en cada situación: el mensaje en pantalla y la respuesta del buzzer.
+
+```mermaid
+flowchart TD
+    A(["Encender la tarjeta"]) --> B["Pantalla: INICIALIZANDO<br/>Buzzer: continuo"]
+    B --> C{"¿Sensor de pulso<br/>conectado?"}
+    C -- No --> C1["Pantalla: ERROR I2C / ID<br/>Buzzer: continuo<br/>Reintenta cada segundo"]
+    C1 --> C
+    C -- Sí --> D["Pantalla: COLOQUE EL DEDO / ESPERE 8 SEG.<br/>Buzzer: continuo"]
+    D --> E["Medición de 8 segundos"]
+    E --> F{"¿Falló la lectura<br/>del sensor?"}
+    F -- Sí --> F1["Pantalla: ERROR LECTURA + código<br/>Buzzer: sin cambios<br/>Espera y reinicia el sensor"]
+    F1 --> E
+    F -- No --> G{"¿Hay dedo<br/>en el sensor?"}
+    G -- No --> G1["Pantalla: COLOQUE EL DEDO / EN EL SENSOR<br/>Buzzer: continuo"]
+    G1 --> E
+    G -- Sí --> H{"¿Señal estable?"}
+    H -- "No (movimiento)" --> H1["Pantalla: REVISE EL DEDO<br/>Buzzer: silencio"]
+    H -- "No (ruido)" --> H2["Pantalla: SENAL INESTABLE<br/>Buzzer: silencio"]
+    H1 --> E
+    H2 --> E
+    H -- Sí --> I["Pantalla: panel con BPM, SpO2 y temperatura<br/>Buzzer: pitido largo + 1 a 4 cortos según el BPM"]
+    I --> J{"Estado de SpO2<br/>y temperatura"}
+    J -- "Todo válido" --> J1["ESTADO: PPG OK"]
+    J -- "SpO2 falló, hay valor reciente" --> J2["SPO2 ANT / ESTADO: ANTERIOR"]
+    J -- "SpO2 falló, sin valor reciente" --> J3["SpO2 --.- / ESTADO: SIN SPO2"]
+    J -- "Falló la temperatura" --> J4["Temperatura --.- / ESTADO: REVISAR"]
+    J1 --> E
+    J2 --> E
+    J3 --> E
+    J4 --> E
+```
 
 ### Estados posibles del sistema
 
@@ -244,14 +314,34 @@ Cuando una ventana termina correctamente, la pantalla muestra el pulso (BPM), la
 
 Estos códigos permiten ubicar exactamente en qué punto de la transacción I2C ocurrió el fallo (por ejemplo, diferenciando entre escritura y lectura en E11-E14). En pantalla también se imprime el número de muestra (0 a 399) donde se detuvo y el estado de los punteros de la FIFO antes de reiniciar el sensor y reintentar.
 
-## 10. Evidencia de funcionamiento
+## 10. Resultados
 
-**Video demostrativo:** *(agragar aqui el video prueba)*
+### Frecuencia cardíaca y SpO2
 
-## 11. Limitaciones
+El medidor de frecuencia cardíaca y de saturación de oxígeno funcionó correctamente durante las pruebas:
 
-* El sistema es un prototipo de laboratorio; sus lecturas no tienen validez clínica y la SpO2 no está calibrada contra un oxímetro patrón.
-* El sensor infrarrojo mide temperatura superficial de la piel, por lo que no refleja la temperatura corporal central.
-* La actualización de datos ocurre por bloques cada 8 segundos y no de forma continua latido a latido.
-* Las alertas del buzzer solo indican rangos de frecuencia cardíaca; no existen alarmas sonoras por hipoxia o fiebre.
-* No hay almacenamiento en memoria no volátil (SD o Flash); los datos solo se visualizan en tiempo real en la OLED y por UART.
+* **Frecuencia cardíaca:** se comparó con un reloj inteligente que mide BPM. Las lecturas del prototipo coincidieron con las del reloj con una diferencia aproximada de **±4 BPM**, estimada de forma visual durante la comparación. Esta comparación se muestra en uno de los videos de demostración.
+* **Saturación de oxígeno:** las lecturas se mantuvieron entre **95 % y 100 %**, el rango esperado para una persona sana en reposo.
+* **Estabilización:** el resultado se estabiliza después de **2 o 3 ventanas de medición** (entre 16 y 24 segundos aproximadamente). Esto es coherente con el diseño del programa, que suaviza el BPM con la medición anterior y exige varias pruebas de calidad antes de entregar un valor de SpO2.
+
+### Temperatura
+
+El sensor MLX90614 funciona y permite detectar valores extremos, pero sus lecturas no son precisas. Al igual que con el sensor de pulso, es necesario permanecer quieto y tranquilo para obtener valores coherentes.
+
+### Condiciones de medición
+
+Las pruebas mostraron que la calidad de las mediciones depende de que la persona permanezca **quieta durante 2 o 3 ventanas**, sin hablar, reír ni mover la mano. Cuando hay movimiento, el sistema entrega valores erráticos o, en el peor de los casos, no logra calcular las mediciones y muestra el mensaje de señal inestable.
+
+### Evidencia de funcionamiento
+
+* **Video 1 — demostración del prototipo:** *(agregar enlace)*
+* **Video 2 — comparación con reloj inteligente:** *(agregar enlace)*
+
+## 11. Conclusiones
+
+* Se cumplió el objetivo principal: el prototipo adquiere la señal de fotopletismografía y la temperatura superficial, estima la frecuencia cardíaca y la SpO2, y presenta los resultados en la pantalla OLED junto con avisos sonoros. La frecuencia cardíaca mostró una diferencia aproximada de ±4 BPM frente a un reloj inteligente, y la SpO2 se mantuvo en el rango esperado de 95 % a 100 %.
+* La división del trabajo entre el PS y la PL del Zynq resultó adecuada: la lógica programable se encarga de las interfaces físicas (I2C y GPIO) y el procesador ARM concentra el procesamiento de la señal, que es más sencillo de desarrollar y ajustar en C.
+* La señal PPG es muy sensible al movimiento. Los filtros de calidad implementados (umbral adaptativo, descarte de intervalos atípicos, correlación entre canales y coherencia de R dentro de la ventana) fueron necesarios para evitar resultados incorrectos, aunque exigen que el usuario permanezca quieto y hacen que se descarten las ventanas con ruido.
+* Las ventanas de 8 segundos permiten cálculos más robustos, pero hacen que el sistema necesite entre 16 y 24 segundos para estabilizar el resultado.
+* El MLX90614 es útil como indicador de temperatura superficial y para detectar valores extremos, pero no ofrece la precisión necesaria para una medición confiable de temperatura.
+* Como trabajo futuro se propone implementar una ventana deslizante para actualizar los resultados con mayor frecuencia, agregar alarmas por valores anormales y diseñar un soporte que fije el dedo sobre el sensor para reducir el efecto del movimiento.
