@@ -336,6 +336,10 @@ Las pruebas mostraron que la calidad de las mediciones depende de que la persona
 
 * **Video 1 — demostración del prototipo:** *(https://drive.google.com/file/d/1-GbGawba4lGBLvWxQZaPWnO3na-DR83q/view)*
 * **Video 2 — comparación con reloj inteligente:** *(https://drive.google.com/file/d/17dqKQWxWAeLv5A_SllcWBMZfDhAko8ZN/view)*
+* **Imagen 1 — resultado final** * <img width="960" height="1280" alt="image" src="https://github.com/user-attachments/assets/85d8d0f4-58f7-4122-832e-60ae7ad00ab7" />
+* **Imagen 2 — resultado final** * <img width="1280" height="960" alt="image" src="https://github.com/user-attachments/assets/bee7f205-2e3f-4163-9d56-cb41548d84f8" />
+
+
 
 ## 11. Conclusiones
 
