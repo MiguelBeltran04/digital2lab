@@ -150,7 +150,7 @@ Toda la lógica del programa está centralizada en `main.c` y organizada en los 
 | Interfaz | Dibujo de la pantalla principal tipo monitor y pantallas de alertas/errores. |
 | `main()` | Rutina de arranque y bucle principal de medición. |
 
-### Inicialización
+### Inicialización 
 
 Al encender la tarjeta, el sistema activa el buzzer de forma continua, inicializa la pantalla OLED, envía un mensaje de arranque por UART y verifica la comunicación con el MAX30102 comprobando que su registro de identificación devuelva `0x15`. Si el sensor no contesta, muestra un aviso en pantalla y reintenta cada segundo hasta detectarlo.
 
