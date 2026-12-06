@@ -246,7 +246,7 @@ Estos códigos permiten ubicar exactamente en qué punto de la transacción I2C 
 
 ## 10. Evidencia de funcionamiento
 
-**Video demostrativo:** *(agregar enlace)*
+**Video demostrativo:** *(agragar aqui el video prueba)*
 
 ## 11. Limitaciones
 
