@@ -123,7 +123,7 @@ El hardware se armó utilizando el **IP Integrator (Block Design)** en **Vivado 
 
 ### Diagrama de bloques en Vivado
 
-*(Espacio reservado para la captura del Block Design de Vivado.)*
+*(<img width="1121" height="490" alt="image" src="https://github.com/user-attachments/assets/5b4027d2-a476-4482-99ed-f5f00ea4a8a7" />)*
 
 <!-- ![Block Design en Vivado](docs/block_design.png) -->
 
@@ -334,8 +334,8 @@ Las pruebas mostraron que la calidad de las mediciones depende de que la persona
 
 ### Evidencia de funcionamiento
 
-* **Video 1 — demostración del prototipo:** *(agregar enlace)*
-* **Video 2 — comparación con reloj inteligente:** *(agregar enlace)*
+* **Video 1 — demostración del prototipo:** *(https://drive.google.com/file/d/1-GbGawba4lGBLvWxQZaPWnO3na-DR83q/view)*
+* **Video 2 — comparación con reloj inteligente:** *(https://drive.google.com/file/d/17dqKQWxWAeLv5A_SllcWBMZfDhAko8ZN/view)*
 
 ## 11. Conclusiones
 
