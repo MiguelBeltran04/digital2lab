@@ -339,9 +339,16 @@ Las pruebas mostraron que la calidad de las mediciones depende de que la persona
 * **Imagen 1 — resultado final**  <img width="960" height="1280" alt="image" src="https://github.com/user-attachments/assets/85d8d0f4-58f7-4122-832e-60ae7ad00ab7" />
 * **Imagen 2 — resultado final**  <img width="1280" height="960" alt="image" src="https://github.com/user-attachments/assets/bee7f205-2e3f-4163-9d56-cb41548d84f8" />
 
+El mayor inconveniente del proyecto fue convertir los datos que entregan los sensores en valores coherentes de frecuencia cardíaca, saturación de oxígeno y temperatura:
 
+* **Interpretación de la señal PPG:** el MAX30102 no entrega directamente el pulso ni la SpO2, sino valores de intensidad de luz roja e infrarroja. Para pasar de esas muestras a BPM y SpO2 tuvimos que entender la forma de la onda de pulso y construir todo el procesamiento en el código.
+* **Filtrado de la señal:** fue la parte más difícil. La señal llega con un nivel DC muy alto, variaciones lentas por la respiración y ruido por movimiento, lo que generaba picos falsos y resultados incoherentes. El algoritmo pasó por varias versiones hasta llegar a la combinación actual: filtros pasa-altos de 0.4 Hz y pasa-bajos de 5 Hz, umbral dinámico y descarte de intervalos atípicos (sección 8).
+* **Estimación de la SpO2:** como depende de la relación entre las amplitudes de los dos canales, el ruido en cualquiera de ellos alteraba el valor de R y producía saturaciones poco confiables. Por eso fue necesario exigir correlación entre canales y coherencia de R dentro de la ventana antes de aceptar el dato.
+* **Temperatura:** el MLX90614 entrega un valor crudo que hay que convertir a grados Celsius (`T = raw * 0.02 - 273.15`) y validar contra las banderas de error del sensor. Aun así, las lecturas no son muy precisas y también se ven afectadas por el movimiento.
 
-## 11. Conclusiones
+Fuera de esto no hubo mayores dificultades: la configuración del hardware en Vivado, la comunicación I2C con los tres periféricos, el controlador de la pantalla OLED y los avisos sonoros se desarrollaron sin contratiempos importantes.
+
+## 12. Conclusiones
 
 * Se cumplió el objetivo principal: el prototipo adquiere la señal de fotopletismografía y la temperatura superficial, estima la frecuencia cardíaca y la SpO2, y presenta los resultados en la pantalla OLED junto con avisos sonoros. La frecuencia cardíaca mostró una diferencia aproximada de ±4 BPM frente a un reloj inteligente, y la SpO2 se mantuvo en el rango esperado de 95 % a 100 %.
 * La división del trabajo entre el PS y la PL del Zynq resultó adecuada: la lógica programable se encarga de las interfaces físicas (I2C y GPIO) y el procesador ARM concentra el procesamiento de la señal, que es más sencillo de desarrollar y ajustar en C.
