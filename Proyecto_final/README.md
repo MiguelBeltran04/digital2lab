@@ -339,6 +339,8 @@ Las pruebas mostraron que la calidad de las mediciones depende de que la persona
 * **Imagen 1 — resultado final**  <img width="960" height="1280" alt="image" src="https://github.com/user-attachments/assets/85d8d0f4-58f7-4122-832e-60ae7ad00ab7" />
 * **Imagen 2 — resultado final**  <img width="1280" height="960" alt="image" src="https://github.com/user-attachments/assets/bee7f205-2e3f-4163-9d56-cb41548d84f8" />
 
+## 11. Inconvenientes en el desarrollo de los objetivos
+
 El mayor inconveniente del proyecto fue convertir los datos que entregan los sensores en valores coherentes de frecuencia cardíaca, saturación de oxígeno y temperatura:
 
 * **Interpretación de la señal PPG:** el MAX30102 no entrega directamente el pulso ni la SpO2, sino valores de intensidad de luz roja e infrarroja. Para pasar de esas muestras a BPM y SpO2 tuvimos que entender la forma de la onda de pulso y construir todo el procesamiento en el código.
